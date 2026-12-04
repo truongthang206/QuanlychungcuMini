@@ -1,61 +1,67 @@
-from flask_admin import Admin, BaseView, expose, AdminIndexView
-from urllib3 import request
-from wtforms.fields.numeric import FloatField
-from eapp import app, db, dao
-from flask_admin.contrib.sqla import ModelView
-from eapp.models import Category, Product, UserRoleEnum
-from flask_login import logout_user, current_user
 from flask import redirect
-from datetime import datetime
-from flask import request
+from flask_admin import Admin, AdminIndexView, BaseView, expose
+from flask_admin.contrib.sqla import ModelView
+from flask_login import current_user, logout_user
+
+from eapp import app, db, dao
+from eapp.models import (
+    ChuHo,
+    KhachHang,
+    LoaiPhi,
+    QuyDinh,
+)
+
 
 class MyAdminIndex(AdminIndexView):
+    def is_accessible(self) -> bool:
+        return current_user.is_authenticated and current_user.is_admin
+
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect('/login?next=/admin')
+
     @expose('/')
     def index(self):
-        return self.render('admin/index.html', stats=dao.count_products_by_cate())
+        return self.render('admin/index.html', stats=dao.load_overview())
 
-admin = Admin(app=app, name='eCommerce Admin', index_view=MyAdminIndex())
+
+admin = Admin(app=app, name='Chung Cư Cao Cấp', index_view=MyAdminIndex())
+
 
 class AdminAuthenticated(ModelView):
     def is_accessible(self) -> bool:
-        return current_user.is_authenticated and current_user.user_role == UserRoleEnum.ADMIN
+        return current_user.is_authenticated and current_user.is_admin
 
-class ProductView(AdminAuthenticated):
-    column_list = ['id', 'name', 'price', 'active']
-    can_export = True
-    column_searchable_list = ['name']
-    column_filters = ['id', 'name', 'price']
-    edit_modal = True
-    column_editable_list = ['name']
-    can_view_details = True
-    details_modal = True
-    form_overrides = {
-        'price': FloatField
-    }
+
+class FeeTypeAdmin(AdminAuthenticated):
+    column_list = ('maLoaiPhi', 'loaiPhi', 'donGia')
+    form_columns = ('loaiPhi', 'donGia')
+
 
 class BaseAdminAuthenticated(BaseView):
     def is_accessible(self) -> bool:
-        return current_user.is_authenticated and current_user.user_role == UserRoleEnum.ADMIN
+        return current_user.is_authenticated and current_user.is_admin
+
 
 class StatsView(BaseAdminAuthenticated):
     @expose('/')
     def index(self):
-        stats_by_products = dao.stats_revenue_by_products(kw=request.args.get('kw'))
-
-        y = request.args.get('year')
-        if not y:
-            y = datetime.now().year
-        stats_by_time = dao.stats_revenue_by_time(year=y, time=request.args.get('time', 'month'))
-        return self.render('admin/stats.html', stats_by_products=stats_by_products, stats_by_time=stats_by_time)
+        return self.render('admin/stats.html', stats=dao.load_overview())
 
 
 class LogoutView(BaseAdminAuthenticated):
     @expose('/')
     def index(self):
         logout_user()
-        return redirect('/admin')
+        return redirect('/login')
 
-admin.add_view(AdminAuthenticated(Category, db.session))
-admin.add_view(ProductView(Product, db.session))
+
+for model in (
+    KhachHang,
+    ChuHo,
+    QuyDinh,
+):
+    admin.add_view(AdminAuthenticated(model, db.session))
+
+admin.add_view(FeeTypeAdmin(LoaiPhi, db.session, name='Loại phí'))
 admin.add_view(StatsView(name='Thống kê'))
 admin.add_view(LogoutView(name='Đăng xuất'))

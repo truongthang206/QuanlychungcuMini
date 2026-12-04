@@ -1,74 +1,31 @@
 {% extends 'admin/master.html' %}
 
 {% block body %}
-
+<h1 class="text-center text-success mt-2">CHUNG CƯ CAO CẤP</h1>
 
 {% if current_user.is_authenticated %}
-
 <div class="alert alert-info mt-2">
-  <h3>Chào <span class="text-success">{{ current_user.username }}</span>!</h3>
+    Xin chào <span class="text-success">{{ current_user.tenDangNhap }}</span>!
 </div>
-
-<div class="row">
-  <div class="col-5">
-    <table class="table">
-      <tr>
-        <th>Id</th>
-        <th>Tên danh mục</th>
-        <th>Số lượng sản phẩm</th>
-      </tr>
-      {% for s in stats %}
-      <tr>
-        <td>{{ s[0] }}</td>
-        <td>{{ s[1] }}</td>
-        <td>{{ s[2] }}</td>
-      </tr>
-      {% endfor %}
-    </table>
-  </div>
-  <div class="col-7">
-    <div>
-      <canvas id="myChart"></canvas>
-    </div>
-  </div>
-</div>
-
+<a class="btn btn-primary mb-3" href="{{ url_for('employees_view') }}">Quản lý nhân viên</a>
+<a class="btn btn-primary mb-3" href="{{ url_for('apartments_view') }}">Quản lý căn hộ</a>
+<table class="table table-striped">
+    <thead>
+    <tr>
+        <th>Bảng dữ liệu</th>
+        <th>Số bản ghi</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for name, count in stats %}
+    <tr>
+        <td>{{ name }}</td>
+        <td>{{ count }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
 {% else %}
-
-<h1 class="text-center text-success mt-2">ĐĂNG NHẬP QUẢN TRỊ</h1>
-{% if err_msg %}
-<div class="alert alert-danger">
-  {{ err_msg }}
-</div>
+<p>Vui lòng <a href="/login">đăng nhập</a> bằng tài khoản quản trị.</p>
 {% endif %}
-
-<form method="post" action="/login">
-  <div class="form-group">
-    <label for="username">Tên đăng nhập:</label>
-    <input type="text" class="form-control" placeholder="Tên đăng nhập" id="username" name="username" />
-  </div>
-  <div class="form-group">
-    <label for="pwd">Mật khẩu:</label>
-    <input type="password" class="form-control" placeholder="Mật khẩu" id="pwd" name="password" />
-  </div>
-  <button type="submit" class="btn btn-primary">Đăng nhập</button>
-</form>
-{% endif %}
-
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
-<script>
-  let data = [];
-  let labels = [];
-
-  {% for s in stats %}
-    labels.push('{{ s[1] }}');
-    data.push({{ s[2] }})
-  {% endfor %}
-
-  window.onload = function() {
-    drawChart(data, labels, 'Số lượng');
-  }
-</script>
 {% endblock %}
